@@ -56,6 +56,12 @@ export function CatHeader({
   onNewChat,
 }: CatHeaderProps) {
   const isOnline = (providerStatus?.configuredCount ?? 0) > 0
+  const user = providerStatus?.user ?? null
+  const firstName =
+    user?.name?.trim().split(/\s+/)[0] ||
+    user?.email?.split("@")[0] ||
+    "Account"
+  const userInitial = firstName.charAt(0).toUpperCase()
 
   return (
     <motion.header
@@ -96,41 +102,71 @@ export function CatHeader({
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <LiveClock />
 
-        <motion.button
-          type="button"
-          onClick={() => onOpenSettings("keys")}
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.95 }}
-          transition={{ type: "spring", stiffness: 460, damping: 28 }}
-          title={
-            isOnline
-              ? `${providerStatus?.configuredCount ?? 0}/2 free AI provider(s) connected`
-              : "Preview mode — open Settings to connect a free API key"
-          }
-          className={cn(
-            "cat-focus hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors md:inline-flex",
-            isOnline
-              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/18"
-              : "border-amber-300/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/18"
-          )}
-        >
-          <span className="relative flex size-2 items-center justify-center" aria-hidden="true">
-            {isOnline && (
-              <motion.span
-                animate={{ scale: [1, 1.85, 1], opacity: [0.65, 0, 0.65] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute inset-0 rounded-full bg-emerald-400"
+        {user ? (
+          <motion.button
+            type="button"
+            onClick={() => onOpenSettings("keys")}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 460, damping: 28 }}
+            title={`Signed in as ${user.email ?? firstName} — manage personal API keys`}
+            className="cat-focus inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-400/10 pr-2.5 pl-1 text-xs font-medium text-amber-100 transition-colors hover:border-amber-300/45 hover:bg-amber-400/18"
+          >
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={firstName}
+                width={22}
+                height={22}
+                referrerPolicy="no-referrer"
+                className="size-[22px] shrink-0 rounded-full object-cover ring-1 ring-amber-200/35"
               />
+            ) : (
+              <span className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-[11px] font-bold text-amber-100">
+                {userInitial}
+              </span>
             )}
-            <span
-              className={cn(
-                "relative size-1.5 rounded-full",
-                isOnline ? "bg-emerald-400" : "bg-amber-300"
+            <span className="hidden max-w-[96px] truncate sm:inline">
+              {firstName}
+            </span>
+          </motion.button>
+        ) : (
+          <motion.button
+            type="button"
+            onClick={() => onOpenSettings("keys")}
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 460, damping: 28 }}
+            title={
+              isOnline
+                ? `${providerStatus?.configuredCount ?? 0}/2 shared free AI provider(s) active — sign in with Google to add your own keys`
+                : "Preview mode — sign in with Google in Settings to connect a free API key"
+            }
+            className={cn(
+              "cat-focus hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors md:inline-flex",
+              isOnline
+                ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/18"
+                : "border-amber-300/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/18"
+            )}
+          >
+            <span className="relative flex size-2 items-center justify-center" aria-hidden="true">
+              {isOnline && (
+                <motion.span
+                  animate={{ scale: [1, 1.85, 1], opacity: [0.65, 0, 0.65] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                  className="absolute inset-0 rounded-full bg-emerald-400"
+                />
               )}
-            />
-          </span>
-          <span>{isOnline ? "Online" : "Ready"}</span>
-        </motion.button>
+              <span
+                className={cn(
+                  "relative size-1.5 rounded-full",
+                  isOnline ? "bg-emerald-400" : "bg-amber-300"
+                )}
+              />
+            </span>
+            <span>{isOnline ? "Online" : "Ready"}</span>
+          </motion.button>
+        )}
 
         <motion.button
           type="button"

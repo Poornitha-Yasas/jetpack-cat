@@ -159,6 +159,11 @@ const AssistantTurn = React.memo(function AssistantTurn({
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px]">
                     <span>Mode: {modeLabel}</span>
                     {meta?.model && <span translate="no">Model: {meta.model}</span>}
+                    {meta?.keySource && (
+                      <span>
+                        Key: {meta.keySource === "personal" ? "Your Key" : "Shared Key"}
+                      </span>
+                    )}
                     {personaLabel && <span>Style: {personaLabel}</span>}
                     {meta?.latencyMs !== undefined && (
                       <span className="tabular-nums">Latency: {meta.latencyMs}ms</span>

@@ -24,6 +24,12 @@ import {
   getProviderStatus,
   markProviderCooldown,
 } from "@/lib/ai/router"
+import { isEncryptionConfigured } from "@/lib/crypto/keys"
+import { isSupabaseConfigured } from "@/lib/supabase/config"
+import {
+  createSupabaseServerClient,
+  loadUserDecryptedKeys,
+} from "@/lib/supabase/server"
 
 export const maxDuration = 60
 
@@ -70,12 +76,12 @@ function buildDemoReply(
   if (replyInSinhala) {
     return `ආයුබෝවන්! මම **Jetpack Cat**. ඔයා ඇහුවේ: **"${shortPrompt}"**
 
-දැනට මම **Preview mode** එකේ වැඩ කරන්නේ — ඔයා තවම free AI key එකක් connect කරලා නැති නිසා. හැබැයි chat, voice, Sinhala / English සහ topic links දැන්ම පාවිච්චි කරන්න පුළුවන්!
+දැනට මම **Preview mode** එකේ වැඩ කරන්නේ — ඔයා තවම free AI key එකක් connect කරලා නැති නිසා. හැබැයි chat, mic voice typing, Sinhala / English සහ search links දැන්ම පාවිච්චි කරන්න පුළුවන්!
 
 #### Live AI එකක් connect කරන්නේ කොහොමද?
 1. උඩ තියෙන **Settings** බොත්තම ඔබන්න.
-2. **Free API Keys** tab එකට ගිහින් Gemini හෝ Groq free key එකක් ගන්න.
-3. \`.env.local\` file එකේ paste කරලා app එක restart කරන්න.
+2. **Free API Keys** tab එකට ගිහින් **Google** වලින් sign in වෙන්න.
+3. Gemini හෝ Groq free key එක paste කරලා **Save** ඔබන්න — එවිට phone/laptop දෙකේම sync වේ!
 
 ඔයාට ඕන දෙයක් සිංහලෙන් හෝ English වලින් අහන්න!`
   }
@@ -83,9 +89,9 @@ function buildDemoReply(
   if (/^(hi|hello|hey|ayubowan|good (morning|afternoon|evening))\b/i.test(lower)) {
     return `Hey there! I'm **Jetpack Cat**, your personal AI assistant.
 
-I'm currently in **Preview mode** until you connect a free API key, so feel free to look around — try the **Mic** button, **Sleep Mode**, **Voice Mode**, or the **What We Talked About** panel on the right!
+I'm currently in **Preview mode** until a free API key is connected, so feel free to look around — try the **Mic** button, **Sleep Mode**, or the animated **Search** bar above the composer!
 
-When you're ready for real AI answers, open **Settings → Free API Keys** and paste a free key from Google AI Studio (Gemini) or Groq.`
+When you're ready for live AI answers, open **Settings → Free API Keys**, sign in with Google, and paste a free key from Google AI Studio (Gemini) or Groq.`
   }
 
   if (/black hole/i.test(lower)) {
@@ -121,12 +127,12 @@ Want it more **casual** or more **formal**? Connect a free key in **Settings →
 
   return `Hi! I got your message: **"${shortPrompt}"**
 
-I'm running in **Preview mode** right now because no free API key is added yet — so I can't generate a full live answer just yet, though the whole interface is ready to go.
+I'm running in **Preview mode** right now because no free API key is connected yet — though the whole interface is ready to go.
 
 #### Turn on live free AI in 1 minute
-1. Click **Settings** in the top bar.
-2. Open the **Free API Keys** tab and grab a free key (Gemini or Groq).
-3. Copy \`.env.example\` to \`.env.local\`, paste your key(s), and restart \`npm run dev\`.`
+1. Click **Settings** in the top bar and open **Free API Keys**.
+2. Sign in with **Google** to paste and sync your own free Gemini or Groq key.
+3. Self-hosting? Expand the **.env.local template** at the bottom of that tab and restart \`npm run dev\`.`
 }
 
 function sleep(ms: number) {
@@ -160,7 +166,30 @@ export async function POST(req: Request) {
   const lastUserText = extractLastUserText(messages)
   const instructions = buildSystemInstructions(persona, language)
   const startedAt = Date.now()
-  const status = getProviderStatus()
+  let userId: string | null = null
+  let userKeys: Partial<Record<"gemini" | "groq", string>> = {}
+
+  if (isSupabaseConfigured() && isEncryptionConfigured()) {
+    try {
+      const supabase = await createSupabaseServerClient()
+      if (supabase) {
+        const { data } = await supabase.auth.getClaims()
+        const sub = data?.claims?.sub
+        if (typeof sub === "string" && sub.length > 0) {
+          userId = sub
+          const loaded = await loadUserDecryptedKeys(supabase, sub)
+          userKeys = loaded.keys
+        }
+      }
+    } catch {
+      // Fall back to shared server keys cleanly if auth check fails transiently.
+    }
+  }
+
+  const status = getProviderStatus({
+    userKeys,
+    user: userId ? { id: userId, email: null, name: null, avatarUrl: null } : null,
+  })
 
   if (!status.hasAnyKey) {
     const demoText = buildDemoReply(lastUserText, mode, language)
@@ -218,6 +247,8 @@ export async function POST(req: Request) {
     mode,
     lastUserText,
     autoFailover,
+    userKeys,
+    userId,
   })
 
   if (candidates.length === 0) {
@@ -278,7 +309,11 @@ export async function POST(req: Request) {
         let firstTokenMs: number | undefined
 
         try {
-          const model = createModelInstance(candidate.provider, candidate.modelId)
+          const model = createModelInstance(
+            candidate.provider,
+            candidate.modelId,
+            candidate.apiKey
+          )
           const result = streamText({
             model,
             instructions,
@@ -296,7 +331,7 @@ export async function POST(req: Request) {
             if (!emittedText) {
               emittedText = true
               firstTokenMs = Date.now() - attemptStart
-              clearProviderCooldown(candidate.provider)
+              clearProviderCooldown(candidate.provider, candidate.cooldownScope)
               textPartId = `txt-${candidate.provider}-${Date.now()}`
               writer.write({
                 type: "start",
@@ -305,6 +340,7 @@ export async function POST(req: Request) {
                   provider: candidate.provider,
                   providerLabel: getProviderLabel(candidate.provider),
                   model: candidate.modelId,
+                  keySource: candidate.keySource,
                   failoverTrail:
                     failoverTrail.length > 0 ? [...failoverTrail] : undefined,
                   persona,
@@ -343,6 +379,7 @@ export async function POST(req: Request) {
               provider: candidate.provider,
               providerLabel: getProviderLabel(candidate.provider),
               model: candidate.modelId,
+              keySource: candidate.keySource,
               failoverTrail:
                 failoverTrail.length > 0 ? [...failoverTrail] : undefined,
               persona,
@@ -357,7 +394,7 @@ export async function POST(req: Request) {
 
           const classified = classifyProviderError(err)
           if (classified.isRateLimit) {
-            markProviderCooldown(candidate.provider)
+            markProviderCooldown(candidate.provider, candidate.cooldownScope)
           }
 
           if (emittedText && textPartId) {
@@ -375,6 +412,7 @@ export async function POST(req: Request) {
                 provider: candidate.provider,
                 providerLabel: getProviderLabel(candidate.provider),
                 model: candidate.modelId,
+                keySource: candidate.keySource,
                 persona,
                 createdAt: startedAt,
                 latencyMs: Date.now() - attemptStart,

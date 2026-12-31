@@ -4,6 +4,14 @@ export type ChatMode = "auto" | "main" | "backup"
 export type ProviderId = "gemini" | "groq"
 export type PersonaId = "balanced" | "deep" | "coder" | "concise"
 export type LanguagePref = "auto" | "en" | "si"
+export type KeySource = "personal" | "shared" | "none"
+
+export interface AuthUserSummary {
+  id: string
+  email: string | null
+  name: string | null
+  avatarUrl: string | null
+}
 
 export interface FailoverEntry {
   provider: string
@@ -15,6 +23,7 @@ export interface CatMessageMetadata {
   provider: ProviderId | "demo"
   providerLabel: string
   model: string
+  keySource?: "personal" | "shared"
   latencyMs?: number
   totalTokens?: number
   failoverTrail?: FailoverEntry[]
@@ -30,6 +39,10 @@ export interface ProviderStatusInfo {
   name: string
   role: string
   configured: boolean
+  source: KeySource
+  hasPersonalKey: boolean
+  hasSharedKey: boolean
+  personalKeyHint?: string
   coolingDown: boolean
   cooldownRemainingSec: number
   model: string
@@ -42,6 +55,9 @@ export interface ProviderStatusResponse {
   providers: ProviderStatusInfo[]
   hasAnyKey: boolean
   configuredCount: number
+  supabaseEnabled: boolean
+  encryptionEnabled: boolean
+  user: AuthUserSummary | null
   checkedAt: number
 }
 
