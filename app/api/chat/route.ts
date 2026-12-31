@@ -24,12 +24,7 @@ import {
   getProviderStatus,
   markProviderCooldown,
 } from "@/lib/ai/router"
-import { isEncryptionConfigured } from "@/lib/crypto/keys"
-import { isSupabaseConfigured } from "@/lib/supabase/config"
-import {
-  createSupabaseServerClient,
-  loadUserDecryptedKeys,
-} from "@/lib/supabase/server"
+import { readPersonalKeysFromCookies } from "@/lib/keys/cookie-store"
 
 export const maxDuration = 60
 
@@ -80,8 +75,7 @@ function buildDemoReply(
 
 #### Live AI එකක් connect කරන්නේ කොහොමද?
 1. උඩ තියෙන **Settings** බොත්තම ඔබන්න.
-2. **Free API Keys** tab එකට ගිහින් **Google** වලින් sign in වෙන්න.
-3. Gemini හෝ Groq free key එක paste කරලා **Save** ඔබන්න — එවිට phone/laptop දෙකේම sync වේ!
+2. **Free API Keys** tab එකට ගිහින් Gemini හෝ Groq free key එක paste කරලා **Save** ඔබන්න — login අවශ්‍ය නැහැ!
 
 ඔයාට ඕන දෙයක් සිංහලෙන් හෝ English වලින් අහන්න!`
   }
@@ -91,7 +85,7 @@ function buildDemoReply(
 
 I'm currently in **Preview mode** until a free API key is connected, so feel free to look around — try the **Mic** button, **Sleep Mode**, or the animated **Search** bar above the composer!
 
-When you're ready for live AI answers, open **Settings → Free API Keys**, sign in with Google, and paste a free key from Google AI Studio (Gemini) or Groq.`
+When you're ready for live AI answers, open **Settings → Free API Keys** and paste a free key from Google AI Studio (Gemini) or Groq.`
   }
 
   if (/black hole/i.test(lower)) {
@@ -131,7 +125,7 @@ I'm running in **Preview mode** right now because no free API key is connected y
 
 #### Turn on live free AI in 1 minute
 1. Click **Settings** in the top bar and open **Free API Keys**.
-2. Sign in with **Google** to paste and sync your own free Gemini or Groq key.
+2. Paste a free **Gemini** or **Groq** API key and click **Save** (no login needed).
 3. Self-hosting? Expand the **.env.local template** at the bottom of that tab and restart \`npm run dev\`.`
 }
 
@@ -166,30 +160,8 @@ export async function POST(req: Request) {
   const lastUserText = extractLastUserText(messages)
   const instructions = buildSystemInstructions(persona, language)
   const startedAt = Date.now()
-  let userId: string | null = null
-  let userKeys: Partial<Record<"gemini" | "groq", string>> = {}
-
-  if (isSupabaseConfigured() && isEncryptionConfigured()) {
-    try {
-      const supabase = await createSupabaseServerClient()
-      if (supabase) {
-        const { data } = await supabase.auth.getClaims()
-        const sub = data?.claims?.sub
-        if (typeof sub === "string" && sub.length > 0) {
-          userId = sub
-          const loaded = await loadUserDecryptedKeys(supabase, sub)
-          userKeys = loaded.keys
-        }
-      }
-    } catch {
-      // Fall back to shared server keys cleanly if auth check fails transiently.
-    }
-  }
-
-  const status = getProviderStatus({
-    userKeys,
-    user: userId ? { id: userId, email: null, name: null, avatarUrl: null } : null,
-  })
+  const userKeys = await readPersonalKeysFromCookies()
+  const status = getProviderStatus({ userKeys })
 
   if (!status.hasAnyKey) {
     const demoText = buildDemoReply(lastUserText, mode, language)
@@ -248,7 +220,6 @@ export async function POST(req: Request) {
     lastUserText,
     autoFailover,
     userKeys,
-    userId,
   })
 
   if (candidates.length === 0) {

@@ -6,13 +6,6 @@ export type PersonaId = "balanced" | "deep" | "coder" | "concise"
 export type LanguagePref = "auto" | "en" | "si"
 export type KeySource = "personal" | "shared" | "none"
 
-export interface AuthUserSummary {
-  id: string
-  email: string | null
-  name: string | null
-  avatarUrl: string | null
-}
-
 export interface FailoverEntry {
   provider: string
   reason: string
@@ -55,9 +48,7 @@ export interface ProviderStatusResponse {
   providers: ProviderStatusInfo[]
   hasAnyKey: boolean
   configuredCount: number
-  supabaseEnabled: boolean
   encryptionEnabled: boolean
-  user: AuthUserSummary | null
   checkedAt: number
 }
 

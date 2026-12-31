@@ -3,13 +3,13 @@ import { createGroq } from "@ai-sdk/groq"
 import type { LanguageModel } from "ai"
 
 import {
-  type AuthUserSummary,
   type ChatMode,
   type KeySource,
   type ProviderId,
   type ProviderStatusInfo,
   type ProviderStatusResponse,
 } from "@/lib/ai/config"
+import { hashKeyScope } from "@/lib/crypto/keys"
 
 interface ProviderConfig {
   id: ProviderId
@@ -100,33 +100,27 @@ function getCooldownRemainingSec(id: ProviderId, scope = "server"): number {
 export interface ProviderStatusOptions {
   userKeys?: Partial<Record<ProviderId, string>>
   userHints?: Partial<Record<ProviderId, string>>
-  user?: AuthUserSummary | null
-  supabaseEnabled?: boolean
   encryptionEnabled?: boolean
 }
 
 export function getProviderStatus(
   options: ProviderStatusOptions = {}
 ): ProviderStatusResponse {
-  const {
-    userKeys = {},
-    userHints = {},
-    user = null,
-    supabaseEnabled = false,
-    encryptionEnabled = false,
-  } = options
+  const { userKeys = {}, userHints = {}, encryptionEnabled = false } = options
 
   const providers: ProviderStatusInfo[] = PROVIDER_ORDER.map((id) => {
     const config = PROVIDER_CONFIGS[id]
-    const hasPersonalKey = Boolean(userKeys[id]?.trim())
+    const personalKey = userKeys[id]?.trim()
+    const hasPersonalKey = Boolean(personalKey)
     const hasSharedKey = isProviderConfigured(id)
     const source: KeySource = hasPersonalKey
       ? "personal"
       : hasSharedKey
         ? "shared"
         : "none"
-    const cooldownScope =
-      hasPersonalKey && user?.id ? `user:${user.id}` : "server"
+    const cooldownScope = personalKey
+      ? `byok:${hashKeyScope(personalKey)}`
+      : "server"
     const cooldownRemainingSec = getCooldownRemainingSec(id, cooldownScope)
 
     return {
@@ -153,9 +147,7 @@ export function getProviderStatus(
     providers,
     hasAnyKey: configuredCount > 0,
     configuredCount,
-    supabaseEnabled,
     encryptionEnabled,
-    user,
     checkedAt: Date.now(),
   }
 }
@@ -182,9 +174,8 @@ export function buildCandidateChain(options: {
   lastUserText: string
   autoFailover: boolean
   userKeys?: Partial<Record<ProviderId, string>>
-  userId?: string | null
 }): RouteCandidate[] {
-  const { mode, lastUserText, autoFailover, userKeys = {}, userId } = options
+  const { mode, lastUserText, autoFailover, userKeys = {} } = options
 
   let preferredOrder: ProviderId[]
   switch (mode) {
@@ -213,7 +204,7 @@ export function buildCandidateChain(options: {
         providerLabel: PROVIDER_CONFIGS[provider].name,
         apiKey: personalKey,
         keySource: "personal",
-        cooldownScope: userId ? `user:${userId}` : "server",
+        cooldownScope: `byok:${hashKeyScope(personalKey)}`,
       })
     } else if (sharedKey) {
       resolved.push({

@@ -2,13 +2,13 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import type { ProviderId } from "@/lib/ai/config"
+import { isEncryptionConfigured, maskApiKey } from "@/lib/crypto/keys"
 import {
-  encryptApiKey,
-  isEncryptionConfigured,
-  maskApiKey,
-} from "@/lib/crypto/keys"
-import { isSupabaseConfigured } from "@/lib/supabase/config"
-import { createSupabaseServerClient } from "@/lib/supabase/server"
+  PERSONAL_KEYS_COOKIE,
+  encodePersonalKeysCookie,
+  getPersonalKeysCookieOptions,
+  readPersonalKeysFromCookies,
+} from "@/lib/keys/cookie-store"
 
 export const dynamic = "force-dynamic"
 
@@ -76,26 +76,10 @@ async function verifyProviderKey(
 }
 
 export async function PUT(req: Request) {
-  if (!isSupabaseConfigured() || !isEncryptionConfigured()) {
+  if (!isEncryptionConfigured()) {
     return NextResponse.json(
       { error: "Personal API key storage is not configured on this server yet." },
       { status: 503 }
-    )
-  }
-
-  const supabase = await createSupabaseServerClient()
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "Authentication service is unavailable." },
-      { status: 503 }
-    )
-  }
-
-  const { data: userData, error: userError } = await supabase.auth.getUser()
-  if (userError || !userData.user) {
-    return NextResponse.json(
-      { error: "Please sign in with Google to save your own API key." },
-      { status: 401 }
     )
   }
 
@@ -124,55 +108,34 @@ export async function PUT(req: Request) {
     )
   }
 
-  const encryptedKey = encryptApiKey(apiKey)
+  const currentKeys = await readPersonalKeysFromCookies()
+  const nextKeys = { ...currentKeys, [provider]: apiKey }
+  const encoded = encodePersonalKeysCookie(nextKeys)
   const keyHint = maskApiKey(apiKey)
 
-  const { error: upsertError } = await supabase.from("user_api_keys").upsert(
-    {
-      user_id: userData.user.id,
-      provider,
-      encrypted_key: encryptedKey,
-      key_hint: keyHint,
-    },
-    { onConflict: "user_id,provider" }
-  )
-
-  if (upsertError) {
-    return NextResponse.json(
-      { error: "Could not save your key right now. Please try again." },
-      { status: 500 }
-    )
-  }
-
-  return NextResponse.json({
+  const res = NextResponse.json({
     ok: true,
     provider,
     keyHint,
     verified: check.status === "valid",
   })
+
+  if (encoded) {
+    res.cookies.set(
+      PERSONAL_KEYS_COOKIE,
+      encoded,
+      getPersonalKeysCookieOptions(false)
+    )
+  }
+
+  return res
 }
 
 export async function DELETE(req: Request) {
-  if (!isSupabaseConfigured()) {
+  if (!isEncryptionConfigured()) {
     return NextResponse.json(
-      { error: "Authentication service is not configured on this server yet." },
+      { error: "Personal API key storage is not configured on this server yet." },
       { status: 503 }
-    )
-  }
-
-  const supabase = await createSupabaseServerClient()
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "Authentication service is unavailable." },
-      { status: 503 }
-    )
-  }
-
-  const { data: userData, error: userError } = await supabase.auth.getUser()
-  if (userError || !userData.user) {
-    return NextResponse.json(
-      { error: "Please sign in with Google to manage your API keys." },
-      { status: 401 }
     )
   }
 
@@ -188,18 +151,22 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Invalid provider." }, { status: 400 })
   }
 
-  const { error: deleteError } = await supabase
-    .from("user_api_keys")
-    .delete()
-    .eq("user_id", userData.user.id)
-    .eq("provider", parsed.data.provider)
+  const currentKeys = await readPersonalKeysFromCookies()
+  const nextKeys = { ...currentKeys }
+  delete nextKeys[parsed.data.provider]
 
-  if (deleteError) {
-    return NextResponse.json(
-      { error: "Could not remove your key right now. Please try again." },
-      { status: 500 }
+  const encoded = encodePersonalKeysCookie(nextKeys)
+  const res = NextResponse.json({ ok: true, provider: parsed.data.provider })
+
+  if (encoded) {
+    res.cookies.set(
+      PERSONAL_KEYS_COOKIE,
+      encoded,
+      getPersonalKeysCookieOptions(false)
     )
+  } else {
+    res.cookies.set(PERSONAL_KEYS_COOKIE, "", getPersonalKeysCookieOptions(true))
   }
 
-  return NextResponse.json({ ok: true, provider: parsed.data.provider })
+  return res
 }

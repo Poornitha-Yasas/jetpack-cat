@@ -27,7 +27,6 @@ import {
   type ConversationRecord,
 } from "@/lib/storage/conversations"
 import { playCatMeow } from "@/lib/sound/cat-voice"
-import { createSupabaseBrowserClient } from "@/lib/supabase/client"
 import { CatComposer } from "@/components/cat/cat-composer"
 import { CatHeader } from "@/components/cat/cat-header"
 import { CatMessages } from "@/components/cat/cat-messages"
@@ -237,11 +236,6 @@ export function JetpackCatWorkspace() {
   const [providerStatus, setProviderStatus] =
     React.useState<ProviderStatusResponse | null>(null)
   const [refreshingProviders, setRefreshingProviders] = React.useState(false)
-  const [authLoading, setAuthLoading] = React.useState(false)
-  const [authBanner, setAuthBanner] = React.useState<{
-    tone: "success" | "error"
-    text: string
-  } | null>(null)
 
   const latestPrefsRef = React.useRef(prefs)
   latestPrefsRef.current = prefs
@@ -259,45 +253,6 @@ export function JetpackCatWorkspace() {
       setRefreshingProviders(false)
     }
   }, [])
-
-  const handleSignInGoogle = React.useCallback(async () => {
-    const supabase = createSupabaseBrowserClient()
-    if (!supabase) {
-      setAuthBanner({
-        tone: "error",
-        text: "Google Sign-In is not configured on this deployment yet.",
-      })
-      return
-    }
-    setAuthLoading(true)
-    setAuthBanner(null)
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=/`,
-      },
-    })
-    if (error) {
-      setAuthLoading(false)
-      setAuthBanner({
-        tone: "error",
-        text: error.message || "Could not start Google Sign-In.",
-      })
-    }
-  }, [])
-
-  const handleSignOut = React.useCallback(async () => {
-    const supabase = createSupabaseBrowserClient()
-    if (!supabase) return
-    setAuthLoading(true)
-    setAuthBanner(null)
-    try {
-      await supabase.auth.signOut()
-      await fetchProviderStatus()
-    } finally {
-      setAuthLoading(false)
-    }
-  }, [fetchProviderStatus])
 
   const handlePetCat = React.useCallback((force = false) => {
     if (!force && !latestPrefsRef.current.catSounds) {
@@ -329,39 +284,6 @@ export function JetpackCatWorkspace() {
     setActiveInitialMessages([])
     setHydrated(true)
     void fetchProviderStatus()
-
-    const params = new URLSearchParams(window.location.search)
-    const authResult = params.get("auth")
-    if (authResult === "signed-in" || authResult === "error") {
-      params.delete("auth")
-      const cleanQuery = params.toString()
-      const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`
-      window.history.replaceState({}, "", cleanUrl)
-      setSettingsTab("keys")
-      setSettingsOpen(true)
-      setAuthBanner(
-        authResult === "signed-in"
-          ? {
-              tone: "success",
-              text: "Signed in with Google — you can now add your own keys or keep using shared keys.",
-            }
-          : {
-              tone: "error",
-              text: "Google Sign-In could not be completed. Please try again.",
-            }
-      )
-    }
-
-    const supabase = createSupabaseBrowserClient()
-    if (!supabase) return
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      void fetchProviderStatus()
-    })
-    return () => {
-      subscription.unsubscribe()
-    }
   }, [fetchProviderStatus])
 
   const updatePrefs = React.useCallback((patch: Partial<CatPreferences>) => {
@@ -545,10 +467,6 @@ export function JetpackCatWorkspace() {
           status={providerStatus}
           refreshing={refreshingProviders}
           onRefreshStatus={() => void fetchProviderStatus()}
-          onSignInGoogle={() => void handleSignInGoogle()}
-          onSignOut={() => void handleSignOut()}
-          authLoading={authLoading}
-          authBanner={authBanner}
           onKeysChanged={fetchProviderStatus}
         />
       </div>

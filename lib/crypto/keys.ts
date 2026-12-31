@@ -77,3 +77,7 @@ export function maskApiKey(raw: string): string {
   }
   return `${clean.slice(0, 4)}••••${clean.slice(-4)}`
 }
+
+export function hashKeyScope(apiKey: string): string {
+  return createHash("sha256").update(apiKey).digest("hex").slice(0, 12)
+}
