@@ -9,8 +9,6 @@ import {
   GitBranchIcon,
   RefreshCwIcon,
   SparklesIcon,
-  Volume2Icon,
-  VolumeXIcon,
 } from "lucide-react"
 
 import {
@@ -53,9 +51,6 @@ interface CatMessagesProps {
   showRoutingTrace: boolean
   catMeowing: boolean
   onPetCat: () => void
-  speakingId: string | null
-  onSpeak: (id: string, text: string) => void
-  onStopSpeaking: () => void
   onRegenerate: (assistantMessageId: string) => void
   onSelectStarter: (prompt: string) => void
 }
@@ -74,9 +69,6 @@ const AssistantTurn = React.memo(function AssistantTurn({
   showRoutingTrace,
   catMeowing,
   onPetCat,
-  isSpeaking,
-  onSpeak,
-  onStopSpeaking,
   onRegenerate,
 }: {
   message: CatUIMessage
@@ -85,9 +77,6 @@ const AssistantTurn = React.memo(function AssistantTurn({
   showRoutingTrace: boolean
   catMeowing: boolean
   onPetCat: () => void
-  isSpeaking: boolean
-  onSpeak: (id: string, text: string) => void
-  onStopSpeaking: () => void
   onRegenerate: (id: string) => void
 }) {
   const [copied, setCopied] = React.useState(false)
@@ -137,7 +126,7 @@ const AssistantTurn = React.memo(function AssistantTurn({
         <MessageAvatar className="size-8 self-start overflow-visible bg-transparent pt-0.5">
           <CatAvatar
             size="sm"
-            active={(isLast && isStreaming) || isSpeaking || (isLast && catMeowing)}
+            active={(isLast && isStreaming) || (isLast && catMeowing)}
             onClick={onPetCat}
             ariaLabel="Pet Jetpack Cat"
           />
@@ -244,33 +233,6 @@ const AssistantTurn = React.memo(function AssistantTurn({
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.94 }}
-                onClick={() =>
-                  isSpeaking ? onStopSpeaking() : onSpeak(message.id, text)
-                }
-                aria-label={isSpeaking ? "Stop reading aloud" : "Read reply aloud"}
-                className={cn(
-                  "cat-focus inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs transition-colors",
-                  isSpeaking
-                    ? "bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
-                    : "text-muted-foreground hover:bg-amber-400/10 hover:text-amber-100"
-                )}
-              >
-                {isSpeaking ? (
-                  <>
-                    <VolumeXIcon className="size-3.5" />
-                    <span>Stop</span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2Icon className="size-3.5" />
-                    <span>Listen</span>
-                  </>
-                )}
-              </motion.button>
-
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.94 }}
                 onClick={() => onRegenerate(message.id)}
                 aria-label="Try again"
                 className="cat-focus inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:bg-amber-400/10 hover:text-amber-100"
@@ -292,9 +254,6 @@ export function CatMessages({
   showRoutingTrace,
   catMeowing,
   onPetCat,
-  speakingId,
-  onSpeak,
-  onStopSpeaking,
   onRegenerate,
   onSelectStarter,
 }: CatMessagesProps) {
@@ -394,7 +353,7 @@ export function CatMessages({
               ඔබලා කතා කරන්න.
             </p>
             <p className="text-xs text-muted-foreground">
-              Ask me anything, write messages, learn fast, or switch voices anytime.
+              Ask me anything, write messages, or learn something new anytime.
             </p>
           </div>
         </motion.div>
@@ -474,9 +433,6 @@ export function CatMessages({
                     showRoutingTrace={showRoutingTrace}
                     catMeowing={catMeowing}
                     onPetCat={onPetCat}
-                    isSpeaking={speakingId === message.id}
-                    onSpeak={onSpeak}
-                    onStopSpeaking={onStopSpeaking}
                     onRegenerate={onRegenerate}
                   />
                 </MessageScrollerItem>

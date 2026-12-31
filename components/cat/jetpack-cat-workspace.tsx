@@ -39,23 +39,6 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
-function getMessageText(message: CatUIMessage): string {
-  return message.parts
-    .filter((p): p is { type: "text"; text: string } => p.type === "text")
-    .map((p) => p.text)
-    .join("")
-}
-
-function stripMarkdownForSpeech(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, " code snippet ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/[#*_>~|]/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim()
-}
-
 interface CatChatSessionProps {
   sessionId: string
   initialMessages: CatUIMessage[]
@@ -82,8 +65,6 @@ function CatChatSession({
   onBusyChange,
 }: CatChatSessionProps) {
   const [input, setInput] = React.useState("")
-  const [speakingId, setSpeakingId] = React.useState<string | null>(null)
-  const lastSpokenRef = React.useRef<string | null>(null)
 
   const requestConfigRef = React.useRef({
     mode: prefs.mode,
@@ -126,42 +107,9 @@ function CatChatSession({
     transport,
   })
 
-  const stopSpeaking = React.useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel()
-    }
-    setSpeakingId(null)
-  }, [])
-
-  const speakText = React.useCallback(
-    (id: string, rawText: string) => {
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) return
-      window.speechSynthesis.cancel()
-      const clean = stripMarkdownForSpeech(rawText)
-      if (!clean) return
-      const utterance = new SpeechSynthesisUtterance(clean)
-      const isSinhala = /[\u0D80-\u0DFF]/.test(clean)
-      utterance.lang = isSinhala ? "si-LK" : "en-US"
-      utterance.rate = 1.0
-      utterance.onend = () => setSpeakingId(null)
-      utterance.onerror = () => setSpeakingId(null)
-      setSpeakingId(id)
-      window.speechSynthesis.speak(utterance)
-    },
-    []
-  )
-
   React.useEffect(() => {
-    onBusyChange(status === "submitted" || status === "streaming" || speakingId !== null)
-  }, [status, speakingId, onBusyChange])
-
-  React.useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel()
-      }
-    }
-  }, [])
+    onBusyChange(status === "submitted" || status === "streaming")
+  }, [status, onBusyChange])
 
   // Keep conversation saved cleanly under isolated sessionId
   React.useEffect(() => {
@@ -173,25 +121,6 @@ function CatChatSession({
   React.useEffect(() => {
     onTopicChange(extractTopic(messages))
   }, [messages, onTopicChange])
-
-  // Auto-read newly completed assistant replies when Voice Mode is ON
-  React.useEffect(() => {
-    if (!prefs.voiceMode || status !== "ready") return
-    const last = messages[messages.length - 1]
-    if (!last || last.role !== "assistant") return
-    if (lastSpokenRef.current === last.id) return
-    const text = getMessageText(last)
-    if (!text) return
-    lastSpokenRef.current = last.id
-    speakText(last.id, text)
-  }, [prefs.voiceMode, status, messages, speakText])
-
-  // Cancel speech immediately if Voice Mode is toggled off
-  React.useEffect(() => {
-    if (!prefs.voiceMode) {
-      stopSpeaking()
-    }
-  }, [prefs.voiceMode, stopSpeaking])
 
   // Esc stops streaming
   React.useEffect(() => {
@@ -210,29 +139,25 @@ function CatChatSession({
   const handleSend = React.useCallback(() => {
     const text = input.trim()
     if (!text) return
-    stopSpeaking()
     clearError()
     setInput("")
     void sendMessage({ text })
-  }, [input, stopSpeaking, clearError, sendMessage])
+  }, [input, clearError, sendMessage])
 
   const handleStarter = React.useCallback(
     (prompt: string) => {
-      stopSpeaking()
       clearError()
       void sendMessage({ text: prompt })
     },
-    [stopSpeaking, clearError, sendMessage]
+    [clearError, sendMessage]
   )
 
   const handleRegenerate = React.useCallback(
     (assistantMessageId: string) => {
-      stopSpeaking()
       clearError()
-      lastSpokenRef.current = null
       void regenerate({ messageId: assistantMessageId })
     },
-    [stopSpeaking, clearError, regenerate]
+    [clearError, regenerate]
   )
 
   return (
@@ -243,9 +168,6 @@ function CatChatSession({
         showRoutingTrace={prefs.showRoutingTrace}
         catMeowing={catMeowing}
         onPetCat={() => onPetCat(false)}
-        speakingId={speakingId}
-        onSpeak={speakText}
-        onStopSpeaking={stopSpeaking}
         onRegenerate={handleRegenerate}
         onSelectStarter={handleStarter}
       />
@@ -289,8 +211,6 @@ function CatChatSession({
           status={status}
           sleepMode={prefs.sleepMode}
           onToggleSleepMode={() => onUpdatePrefs({ sleepMode: !prefs.sleepMode })}
-          voiceMode={prefs.voiceMode}
-          onToggleVoiceMode={() => onUpdatePrefs({ voiceMode: !prefs.voiceMode })}
           language={prefs.language}
         />
       </div>
@@ -541,8 +461,6 @@ export function JetpackCatWorkspace() {
           onLanguageChange={(next: LanguagePref) =>
             updatePrefs({ language: next })
           }
-          voiceMode={prefs.voiceMode}
-          onVoiceModeChange={(next: boolean) => updatePrefs({ voiceMode: next })}
           catSounds={prefs.catSounds}
           onCatSoundsChange={(next: boolean) => updatePrefs({ catSounds: next })}
           onTestCatSound={() => handlePetCat(true)}

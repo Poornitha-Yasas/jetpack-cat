@@ -22,7 +22,6 @@ export interface CatPreferences {
   autoFailover: boolean
   showRoutingTrace: boolean
   sleepMode: boolean
-  voiceMode: boolean
   catSounds: boolean
 }
 
@@ -33,7 +32,6 @@ export const DEFAULT_PREFS: CatPreferences = {
   autoFailover: true,
   showRoutingTrace: false,
   sleepMode: false,
-  voiceMode: false,
   catSounds: true,
 }
 
@@ -122,7 +120,6 @@ export function loadPreferences(): CatPreferences {
       autoFailover: parsed.autoFailover ?? DEFAULT_PREFS.autoFailover,
       showRoutingTrace: parsed.showRoutingTrace ?? DEFAULT_PREFS.showRoutingTrace,
       sleepMode: parsed.sleepMode ?? DEFAULT_PREFS.sleepMode,
-      voiceMode: parsed.voiceMode ?? DEFAULT_PREFS.voiceMode,
       catSounds: parsed.catSounds ?? DEFAULT_PREFS.catSounds,
     }
   } catch {

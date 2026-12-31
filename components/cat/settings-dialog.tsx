@@ -59,8 +59,6 @@ interface SettingsDialogProps {
   onPersonaChange: (persona: PersonaId) => void
   language: LanguagePref
   onLanguageChange: (language: LanguagePref) => void
-  voiceMode: boolean
-  onVoiceModeChange: (next: boolean) => void
   catSounds: boolean
   onCatSoundsChange: (next: boolean) => void
   onTestCatSound: () => void
@@ -125,8 +123,6 @@ export function SettingsDialog({
   onPersonaChange,
   language,
   onLanguageChange,
-  voiceMode,
-  onVoiceModeChange,
   catSounds,
   onCatSoundsChange,
   onTestCatSound,
@@ -400,22 +396,6 @@ export function SettingsDialog({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#121016]/80 px-3.5 py-3">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xs font-semibold text-foreground">
-                        Auto-read replies aloud (Voice Mode)
-                      </span>
-                      <span className="text-[11.5px] text-muted-foreground">
-                        Uses your browser&apos;s built-in voice (English &amp; Sinhala when available).
-                      </span>
-                    </div>
-                    <AnimatedSwitch
-                      checked={voiceMode}
-                      ariaLabel="Toggle auto-read voice mode"
-                      onToggle={() => onVoiceModeChange(!voiceMode)}
-                    />
-                  </div>
-
                   <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#121016]/80 px-3.5 py-3">
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-xs font-semibold text-foreground">

@@ -4,12 +4,10 @@ import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
 import {
   ArrowUpIcon,
-  HeadphonesIcon,
   MicIcon,
   MicOffIcon,
   MoonIcon,
   SquareIcon,
-  VolumeXIcon,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -51,8 +49,6 @@ interface CatComposerProps {
   status: "submitted" | "streaming" | "ready" | "error"
   sleepMode: boolean
   onToggleSleepMode: () => void
-  voiceMode: boolean
-  onToggleVoiceMode: () => void
   language: "auto" | "en" | "si"
 }
 
@@ -64,8 +60,6 @@ export function CatComposer({
   status,
   sleepMode,
   onToggleSleepMode,
-  voiceMode,
-  onToggleVoiceMode,
   language,
 }: CatComposerProps) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
@@ -209,28 +203,6 @@ export function CatComposer({
             >
               <MoonIcon className="size-3.5 shrink-0" />
               <span>Sleep</span>
-            </motion.button>
-
-            <motion.button
-              type="button"
-              role="switch"
-              aria-checked={voiceMode}
-              onClick={onToggleVoiceMode}
-              whileTap={{ scale: 0.94 }}
-              transition={{ type: "spring", stiffness: 500, damping: 28 }}
-              className={cn(
-                "cat-focus inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
-                voiceMode
-                  ? "border-amber-300/45 bg-amber-400/18 text-amber-100"
-                  : "border-white/10 bg-white/[0.04] text-muted-foreground hover:bg-white/[0.09] hover:text-foreground"
-              )}
-            >
-              {voiceMode ? (
-                <HeadphonesIcon className="size-3.5 shrink-0 text-amber-300" />
-              ) : (
-                <VolumeXIcon className="size-3.5 shrink-0" />
-              )}
-              <span>Voice</span>
             </motion.button>
           </div>
 
