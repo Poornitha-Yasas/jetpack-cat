@@ -31,7 +31,6 @@ import { CatComposer } from "@/components/cat/cat-composer"
 import { CatHeader } from "@/components/cat/cat-header"
 import { CatMessages } from "@/components/cat/cat-messages"
 import { CompanionPanel } from "@/components/cat/companion-panel"
-import { SearchPill } from "@/components/cat/search-pill"
 import {
   SettingsDialog,
   type SettingsTab,
@@ -44,7 +43,6 @@ interface CatChatSessionProps {
   initialMessages: CatUIMessage[]
   prefs: CatPreferences
   catMeowing: boolean
-  topic: string
   onPetCat: (force?: boolean) => void
   onUpdatePrefs: (patch: Partial<CatPreferences>) => void
   onSyncMessages: (threadId: string, messages: CatUIMessage[]) => void
@@ -57,7 +55,6 @@ function CatChatSession({
   initialMessages,
   prefs,
   catMeowing,
-  topic,
   onPetCat,
   onUpdatePrefs,
   onSyncMessages,
@@ -202,7 +199,6 @@ function CatChatSession({
       )}
 
       <div className="shrink-0 px-3 pt-1 pb-3 sm:px-5 sm:pb-4">
-        <SearchPill topic={topic} />
         <CatComposer
           value={input}
           onChange={setInput}
@@ -416,7 +412,6 @@ export function JetpackCatWorkspace() {
             initialMessages={activeInitialMessages}
             prefs={prefs}
             catMeowing={catMeowing}
-            topic={topic}
             onPetCat={handlePetCat}
             onUpdatePrefs={updatePrefs}
             onSyncMessages={handleSyncMessages}
@@ -427,6 +422,7 @@ export function JetpackCatWorkspace() {
           <CompanionPanel
             activeMode={prefs.mode}
             providerStatus={providerStatus}
+            topic={topic}
             conversations={conversations}
             activeId={activeId}
             onSelectConversation={handleSelectConversation}

@@ -19,12 +19,14 @@ import {
   type ProviderStatusResponse,
 } from "@/lib/ai/config"
 import type { ConversationRecord } from "@/lib/storage/conversations"
+import { SearchPill } from "@/components/cat/search-pill"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface CompanionPanelProps {
   activeMode: ChatMode
   providerStatus: ProviderStatusResponse | null
+  topic: string
   conversations: ConversationRecord[]
   activeId: string
   onSelectConversation: (id: string) => void
@@ -50,6 +52,7 @@ function isSameDay(a: number, b: number): boolean {
 function PanelBody({
   activeMode,
   providerStatus,
+  topic,
   conversations,
   activeId,
   onSelectConversation,
@@ -287,6 +290,8 @@ function PanelBody({
         )}
       </div>
 
+      <SearchPill topic={topic} />
+
       <motion.button
         type="button"
         whileHover={{ y: -1 }}
@@ -326,6 +331,7 @@ export function CompanionPanel(props: CompanionPanelProps) {
         <PanelBody
           activeMode={props.activeMode}
           providerStatus={props.providerStatus}
+          topic={props.topic}
           conversations={props.conversations}
           activeId={props.activeId}
           onSelectConversation={props.onSelectConversation}
@@ -362,6 +368,7 @@ export function CompanionPanel(props: CompanionPanelProps) {
               <PanelBody
                 activeMode={props.activeMode}
                 providerStatus={props.providerStatus}
+                topic={props.topic}
                 conversations={props.conversations}
                 activeId={props.activeId}
                 onSelectConversation={props.onSelectConversation}
