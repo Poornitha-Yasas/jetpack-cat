@@ -253,3 +253,133 @@
     animation: cat-mic-pulse 1.3s ease-out infinite;
   }
 }
+
+/* Weightless hero hover float + coupled thruster glow */
+@keyframes cat-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes cat-thruster-glow {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-float {
+    animation: cat-float 4s ease-in-out infinite;
+  }
+
+  .cat-thruster-glow {
+    animation: cat-thruster-glow 4s ease-in-out infinite;
+  }
+}
+
+/* Subtle slow ambient keylight drift */
+@keyframes cat-ambient-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.cat-ambient-layer {
+  pointer-events: none;
+  position: fixed;
+  inset: -12%;
+  z-index: 0;
+  background:
+    radial-gradient(40% 34% at 24% 12%, var(--cat-glow-amber) 0%, transparent 72%),
+    radial-gradient(36% 32% at 82% 82%, var(--cat-glow-gold) 0%, transparent 74%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-ambient-layer {
+    animation: cat-ambient-drift 16s ease-in-out infinite;
+  }
+}
+
+/* Glossy hover sheen sweep on floating search pill */
+.cat-search-shell {
+  overflow: hidden;
+}
+
+@keyframes cat-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.cat-search-shell::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 224, 130, 0.16),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-22deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-search-shell:hover::after {
+    animation: cat-sheen 0.85s cubic-bezier(0.16, 0.8, 0.2, 1) forwards;
+  }
+}
+
+/* Thinking thruster dots wave */
+@keyframes cat-dot-wave {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0px) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-4px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.cat-thinking-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: #ffb84d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-thinking-dot {
+    animation: cat-dot-wave 1.15s ease-in-out infinite;
+  }
+  .cat-thinking-dot:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .cat-thinking-dot:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+}

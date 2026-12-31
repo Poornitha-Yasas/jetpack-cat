@@ -1,7 +1,7 @@
 import type { UIMessage } from "ai"
 
-export type ChatMode = "auto" | "main" | "backup" | "extra"
-export type ProviderId = "gemini" | "groq" | "cerebras" | "openrouter"
+export type ChatMode = "auto" | "main" | "backup"
+export type ProviderId = "gemini" | "groq"
 export type PersonaId = "balanced" | "deep" | "coder" | "concise"
 export type LanguagePref = "auto" | "en" | "si"
 
@@ -62,9 +62,9 @@ export const CHAT_MODES: ModeDefinition[] = [
     shortLabel: "Auto",
     tagline: "Best answer + automatic backup",
     description:
-      "Routes harder questions to Main (Gemini), quick chats to Backup (Groq/Cerebras), and switches smoothly if a free limit hits.",
-    routeHint: "Gemini → Groq → Cerebras → OpenRouter",
-    primaryProviders: ["gemini", "groq", "cerebras", "openrouter"],
+      "Routes harder questions to Main (Gemini), quick chats to Backup (Groq), and switches smoothly if a free limit hits.",
+    routeHint: "Gemini → Groq",
+    primaryProviders: ["gemini", "groq"],
   },
   {
     id: "main",
@@ -73,28 +73,18 @@ export const CHAT_MODES: ModeDefinition[] = [
     tagline: "Smartest free replies",
     description:
       "Google AI Studio free tier. Best for thoughtful explanations, writing, planning, and coding.",
-    routeHint: "Gemini 3.8 Flash",
+    routeHint: "Gemini 3.5 Flash Lite",
     primaryProviders: ["gemini"],
   },
   {
     id: "backup",
-    label: "Backup · Fast",
+    label: "Backup · Groq",
     shortLabel: "Backup",
     tagline: "Super quick answers",
     description:
-      "Groq & Cerebras high-speed free inference for snappy chats and catching Gemini rate limits.",
-    routeHint: "Groq → Cerebras",
-    primaryProviders: ["groq", "cerebras"],
-  },
-  {
-    id: "extra",
-    label: "Extra · OpenRouter",
-    shortLabel: "Extra",
-    tagline: "Extra :free open models",
-    description:
-      "Explore rotating zero-cost open models through a single OpenRouter API key.",
-    routeHint: "OpenRouter :free",
-    primaryProviders: ["openrouter"],
+      "Groq LPU high-speed free inference for snappy chats and catching Gemini rate limits.",
+    routeHint: "Groq Fast",
+    primaryProviders: ["groq"],
   },
 ]
 
@@ -102,42 +92,7 @@ export const CHAT_MODE_MAP: Record<ChatMode, ModeDefinition> = {
   auto: CHAT_MODES[0],
   main: CHAT_MODES[1],
   backup: CHAT_MODES[2],
-  extra: CHAT_MODES[3],
 }
-
-export interface OpenRouterPreset {
-  id: string
-  label: string
-  badge: string
-  description: string
-}
-
-export const OPENROUTER_FREE_PRESETS: OpenRouterPreset[] = [
-  {
-    id: "openrouter/free",
-    label: "Auto Free Router",
-    badge: "Default",
-    description: "Automatically picks an active zero-cost model with capacity.",
-  },
-  {
-    id: "google/gemma-4-31b-it:free",
-    label: "Gemma 4 31B",
-    badge: "Balanced",
-    description: "Strong everyday explanations and friendly conversation.",
-  },
-  {
-    id: "z-ai/glm-5.3:free",
-    label: "GLM 5.3",
-    badge: "Reasoning",
-    description: "Thoughtful multi-step problem solving and analysis.",
-  },
-  {
-    id: "nvidia/nemotron-3.5-lightning:free",
-    label: "Nemotron 3.5",
-    badge: "Fast",
-    description: "Quick drafts, summaries, and casual Q&A.",
-  },
-]
 
 export interface PersonaDefinition {
   id: PersonaId
@@ -256,10 +211,6 @@ export function getProviderLabel(provider: ProviderId | "demo"): string {
       return "Gemini"
     case "groq":
       return "Groq"
-    case "cerebras":
-      return "Cerebras"
-    case "openrouter":
-      return "OpenRouter"
     case "demo":
       return "Preview"
   }
@@ -309,6 +260,10 @@ const FILLER_WORDS = new Set([
   "and",
   "or",
   "with",
+  "am",
+  "not",
+  "but",
+  "just",
 ])
 
 export function extractTopic(messages: CatUIMessage[]): string {

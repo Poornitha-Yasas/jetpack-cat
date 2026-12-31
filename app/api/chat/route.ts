@@ -29,10 +29,12 @@ export const maxDuration = 60
 
 const requestSchema = z.object({
   messages: z.array(z.any()).min(1),
-  mode: z.enum(["auto", "main", "backup", "extra"]).default("auto"),
+  mode: z.preprocess(
+    (v) => (v === "extra" ? "auto" : v),
+    z.enum(["auto", "main", "backup"]).default("auto")
+  ),
   persona: z.enum(["balanced", "deep", "coder", "concise"]).default("balanced"),
   language: z.enum(["auto", "en", "si"]).default("auto"),
-  openrouterModel: z.string().max(120).optional(),
   autoFailover: z.boolean().default(true),
 })
 
@@ -72,7 +74,7 @@ function buildDemoReply(
 
 #### Live AI එකක් connect කරන්නේ කොහොමද?
 1. උඩ තියෙන **Settings** බොත්තම ඔබන්න.
-2. **Free API Keys** tab එකට ගිහින් Gemini, Groq, Cerebras හෝ OpenRouter free key එකක් ගන්න.
+2. **Free API Keys** tab එකට ගිහින් Gemini හෝ Groq free key එකක් ගන්න.
 3. \`.env.local\` file එකේ paste කරලා app එක restart කරන්න.
 
 ඔයාට ඕන දෙයක් සිංහලෙන් හෝ English වලින් අහන්න!`
@@ -83,7 +85,7 @@ function buildDemoReply(
 
 I'm currently in **Preview mode** until you connect a free API key, so feel free to look around — try the **Mic** button, **Sleep Mode**, **Voice Mode**, or the **What We Talked About** panel on the right!
 
-When you're ready for real AI answers, open **Settings → Free API Keys** and paste a free key from Google AI Studio (Gemini), Groq, Cerebras, or OpenRouter.`
+When you're ready for real AI answers, open **Settings → Free API Keys** and paste a free key from Google AI Studio (Gemini) or Groq.`
   }
 
   if (/black hole/i.test(lower)) {
@@ -123,7 +125,7 @@ I'm running in **Preview mode** right now because no free API key is added yet �
 
 #### Turn on live free AI in 1 minute
 1. Click **Settings** in the top bar.
-2. Open the **Free API Keys** tab and grab a free key (Gemini, Groq, Cerebras, or OpenRouter).
+2. Open the **Free API Keys** tab and grab a free key (Gemini or Groq).
 3. Copy \`.env.example\` to \`.env.local\`, paste your key(s), and restart \`npm run dev\`.`
 }
 
@@ -153,7 +155,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const { mode, persona, language, openrouterModel, autoFailover } = parsed.data
+  const { mode, persona, language, autoFailover } = parsed.data
   const messages = parsed.data.messages as UIMessage[]
   const lastUserText = extractLastUserText(messages)
   const instructions = buildSystemInstructions(persona, language)
@@ -215,7 +217,6 @@ export async function POST(req: Request) {
   const candidates = buildCandidateChain({
     mode,
     lastUserText,
-    openrouterModel,
     autoFailover,
   })
 

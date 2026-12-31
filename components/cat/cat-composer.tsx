@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { AnimatePresence, motion } from "motion/react"
 import {
   ArrowUpIcon,
   HeadphonesIcon,
@@ -146,16 +147,27 @@ export function CatComposer({
   }
 
   return (
-    <div className="shrink-0 px-3 pt-1 pb-3 sm:px-5 sm:pb-4">
-      {micNote && (
-        <p
-          role="status"
-          aria-live="polite"
-          className="mx-auto mb-1.5 max-w-3xl px-2 text-xs text-amber-200"
-        >
-          {micNote}
-        </p>
-      )}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.34, delay: 0.08, ease: [0.16, 0.8, 0.2, 1] }}
+      className="shrink-0"
+    >
+      <AnimatePresence>
+        {micNote && (
+          <motion.p
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            transition={{ duration: 0.16 }}
+            className="mx-auto mb-1.5 max-w-3xl px-2 text-xs text-amber-200"
+          >
+            {micNote}
+          </motion.p>
+        )}
+      </AnimatePresence>
 
       <form
         onSubmit={(e) => {
@@ -181,11 +193,13 @@ export function CatComposer({
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <button
+            <motion.button
               type="button"
               role="switch"
               aria-checked={sleepMode}
               onClick={onToggleSleepMode}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 500, damping: 28 }}
               className={cn(
                 "cat-focus inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
                 sleepMode
@@ -195,13 +209,15 @@ export function CatComposer({
             >
               <MoonIcon className="size-3.5 shrink-0" />
               <span>Sleep</span>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               role="switch"
               aria-checked={voiceMode}
               onClick={onToggleVoiceMode}
+              whileTap={{ scale: 0.94 }}
+              transition={{ type: "spring", stiffness: 500, damping: 28 }}
               className={cn(
                 "cat-focus inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
                 voiceMode
@@ -215,13 +231,16 @@ export function CatComposer({
                 <VolumeXIcon className="size-3.5 shrink-0" />
               )}
               <span>Voice</span>
-            </button>
+            </motion.button>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
+            <motion.button
               type="button"
               onClick={toggleMic}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 480, damping: 26 }}
               aria-label={listening ? "Stop voice input" : "Speak to Jetpack Cat"}
               aria-pressed={listening}
               className={cn(
@@ -236,35 +255,51 @@ export function CatComposer({
               ) : (
                 <MicIcon className="size-4" />
               )}
-            </button>
+            </motion.button>
 
-            {isStreaming ? (
-              <button
-                type="button"
-                onClick={onStop}
-                aria-label="Stop reply"
-                className="cat-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-[#FFF8EB] text-[#140E07] transition-transform hover:scale-105 active:scale-95"
-              >
-                <SquareIcon className="size-3.5 fill-current" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!canSend}
-                aria-label="Send message"
-                className={cn(
-                  "cat-focus inline-flex size-9 items-center justify-center rounded-full transition-[transform,filter,opacity] duration-150",
-                  canSend
-                    ? "cursor-pointer bg-[linear-gradient(145deg,#FFD147_0%,#FF9E1B_60%,#F97316_100%)] text-[#140E07] shadow-[0_6px_20px_-4px_rgba(255,158,27,0.75)] hover:scale-105 hover:brightness-110 active:scale-95"
-                    : "cursor-not-allowed bg-white/[0.08] text-muted-foreground/60"
-                )}
-              >
-                <ArrowUpIcon className="size-4 stroke-[2.4]" />
-              </button>
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              {isStreaming ? (
+                <motion.button
+                  key="stop-btn"
+                  type="button"
+                  onClick={onStop}
+                  aria-label="Stop reply"
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: "spring", stiffness: 480, damping: 26 }}
+                  className="cat-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-[#FFF8EB] text-[#140E07]"
+                >
+                  <SquareIcon className="size-3.5 fill-current" />
+                </motion.button>
+              ) : (
+                <motion.button
+                  key="send-btn"
+                  type="submit"
+                  disabled={!canSend}
+                  aria-label="Send message"
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.85, opacity: 0 }}
+                  whileHover={canSend ? { scale: 1.06 } : undefined}
+                  whileTap={canSend ? { scale: 0.92 } : undefined}
+                  transition={{ type: "spring", stiffness: 480, damping: 26 }}
+                  className={cn(
+                    "cat-focus inline-flex size-9 items-center justify-center rounded-full transition-[filter,opacity] duration-150",
+                    canSend
+                      ? "cursor-pointer bg-[linear-gradient(145deg,#FFD147_0%,#FF9E1B_60%,#F97316_100%)] text-[#140E07] shadow-[0_6px_20px_-4px_rgba(255,158,27,0.75)] hover:brightness-110"
+                      : "cursor-not-allowed bg-white/[0.08] text-muted-foreground/60"
+                  )}
+                >
+                  <ArrowUpIcon className="size-4 stroke-[2.4]" />
+                </motion.button>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </form>
-    </div>
+    </motion.div>
   )
 }

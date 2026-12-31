@@ -38,7 +38,7 @@ const notoSinhala = Noto_Sans_Sinhala({
 export const metadata: Metadata = {
   title: "Jetpack Cat — Personal AI Assistant",
   description:
-    "A clean, friendly personal AI assistant powered by free AI providers (Gemini, Groq, Cerebras, OpenRouter) with automatic backup.",
+    "A clean, friendly personal AI assistant powered by Google Gemini and Groq free tiers with automatic backup.",
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
   },

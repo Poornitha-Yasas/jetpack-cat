@@ -1,7 +1,5 @@
-import { createCerebras } from "@ai-sdk/cerebras"
 import { createGoogle } from "@ai-sdk/google"
 import { createGroq } from "@ai-sdk/groq"
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible"
 import type { LanguageModel } from "ai"
 
 import {
@@ -29,7 +27,7 @@ const PROVIDER_CONFIGS: Record<ProviderId, ProviderConfig> = {
     role: "Main",
     envVar: "GOOGLE_GENERATIVE_AI_API_KEY",
     docsUrl: "https://aistudio.google.com/apikey",
-    defaultModel: "gemini-3.8-flash",
+    defaultModel: "gemini-3.5-flash-lite",
     modelEnvVar: "GEMINI_MODEL",
     description:
       "Strongest free-tier quality for reasoning, writing, planning, and coding.",
@@ -43,52 +41,24 @@ const PROVIDER_CONFIGS: Record<ProviderId, ProviderConfig> = {
     defaultModel: "openai/gpt-oss-120b",
     modelEnvVar: "GROQ_MODEL",
     description:
-      "Very low-latency LPU inference — ideal as the fast fallback when Gemini rate-limits.",
-  },
-  cerebras: {
-    id: "cerebras",
-    name: "Cerebras",
-    role: "Backup · Ultra-Fast",
-    envVar: "CEREBRAS_API_KEY",
-    docsUrl: "https://cloud.cerebras.ai",
-    defaultModel: "gpt-oss-120b",
-    modelEnvVar: "CEREBRAS_MODEL",
-    description:
-      "Wafer-scale high-throughput backup provider with generous free developer limits.",
-  },
-  openrouter: {
-    id: "openrouter",
-    name: "OpenRouter",
-    role: "Extra · :free Fleet",
-    envVar: "OPENROUTER_API_KEY",
-    docsUrl: "https://openrouter.ai/keys",
-    defaultModel: "openrouter/free",
-    modelEnvVar: "OPENROUTER_MODEL",
-    description:
-      "One API key unlocking rotating zero-cost open models tagged :free.",
+      "Very low-latency LPU inference — fast backup whenever Gemini hits a free limit.",
   },
 }
 
-const PROVIDER_ORDER: ProviderId[] = ["gemini", "groq", "cerebras", "openrouter"]
+const PROVIDER_ORDER: ProviderId[] = ["gemini", "groq"]
 const COOLDOWN_MS = 60_000
 
 const cooldownUntil = new Map<ProviderId, number>()
 
 function getEnvValue(name: string): string {
-  return process.env[name]?.trim() ?? ""
+  return (process.env[name] ?? "").trim().replace(/^["']|["']$/g, "")
 }
 
 export function isProviderConfigured(id: ProviderId): boolean {
   return getEnvValue(PROVIDER_CONFIGS[id].envVar).length > 0
 }
 
-export function getProviderModelId(
-  id: ProviderId,
-  overrideModel?: string
-): string {
-  if (id === "openrouter" && overrideModel && overrideModel.trim().length > 0) {
-    return overrideModel.trim()
-  }
+export function getProviderModelId(id: ProviderId): string {
   const config = PROVIDER_CONFIGS[id]
   return getEnvValue(config.modelEnvVar) || config.defaultModel
 }
@@ -157,40 +127,27 @@ function looksLikeQuickPrompt(text: string): boolean {
 export function buildCandidateChain(options: {
   mode: ChatMode
   lastUserText: string
-  openrouterModel?: string
   autoFailover: boolean
 }): RouteCandidate[] {
-  const { mode, lastUserText, openrouterModel, autoFailover } = options
+  const { mode, lastUserText, autoFailover } = options
 
   let preferredOrder: ProviderId[]
   switch (mode) {
     case "auto": {
       const quick = looksLikeQuickPrompt(lastUserText)
-      preferredOrder = quick
-        ? ["groq", "cerebras", "gemini", "openrouter"]
-        : ["gemini", "groq", "cerebras", "openrouter"]
+      preferredOrder = quick ? ["groq", "gemini"] : ["gemini", "groq"]
       break
     }
     case "main":
-      preferredOrder = autoFailover
-        ? ["gemini", "groq", "cerebras", "openrouter"]
-        : ["gemini"]
+      preferredOrder = autoFailover ? ["gemini", "groq"] : ["gemini"]
       break
     case "backup":
-      preferredOrder = autoFailover
-        ? ["groq", "cerebras", "gemini", "openrouter"]
-        : ["groq", "cerebras"]
-      break
-    case "extra":
-      preferredOrder = autoFailover
-        ? ["openrouter", "gemini", "groq", "cerebras"]
-        : ["openrouter"]
+      preferredOrder = autoFailover ? ["groq", "gemini"] : ["groq"]
       break
   }
 
   const configured = preferredOrder.filter(isProviderConfigured)
 
-  // Put providers currently in cooldown at the end so live ones are tried first.
   const active: ProviderId[] = []
   const cooled: ProviderId[] = []
   for (const id of configured) {
@@ -203,7 +160,7 @@ export function buildCandidateChain(options: {
 
   return [...active, ...cooled].map((provider) => ({
     provider,
-    modelId: getProviderModelId(provider, openrouterModel),
+    modelId: getProviderModelId(provider),
     providerLabel: PROVIDER_CONFIGS[provider].name,
   }))
 }
@@ -224,24 +181,6 @@ export function createModelInstance(
         apiKey: getEnvValue("GROQ_API_KEY"),
       })
       return client(modelId)
-    }
-    case "cerebras": {
-      const client = createCerebras({
-        apiKey: getEnvValue("CEREBRAS_API_KEY"),
-      })
-      return client(modelId)
-    }
-    case "openrouter": {
-      const client = createOpenAICompatible({
-        name: "openrouter",
-        baseURL: "https://openrouter.ai/api/v1",
-        apiKey: getEnvValue("OPENROUTER_API_KEY"),
-        headers: {
-          "HTTP-Referer": "http://localhost:3000",
-          "X-Title": "Jetpack Cat",
-        },
-      })
-      return client.chatModel(modelId)
     }
   }
 }
@@ -267,13 +206,25 @@ export function classifyProviderError(error: unknown): {
   ) {
     return { reason: "Rate limit / quota reached", isRateLimit: true }
   }
-  if (lower.includes("401") || lower.includes("unauthorized") || lower.includes("api key")) {
+  if (
+    lower.includes("401") ||
+    lower.includes("unauthorized") ||
+    lower.includes("api key")
+  ) {
     return { reason: "Invalid or missing API key", isRateLimit: false }
   }
-  if (lower.includes("404") || lower.includes("not found") || lower.includes("deprecat")) {
+  if (
+    lower.includes("404") ||
+    lower.includes("not found") ||
+    lower.includes("deprecat")
+  ) {
     return { reason: "Model unavailable or retired", isRateLimit: false }
   }
-  if (lower.includes("timeout") || lower.includes("etimedout") || lower.includes("network")) {
+  if (
+    lower.includes("timeout") ||
+    lower.includes("etimedout") ||
+    lower.includes("network")
+  ) {
     return { reason: "Network timeout", isRateLimit: false }
   }
 

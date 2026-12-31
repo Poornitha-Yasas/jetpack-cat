@@ -12,10 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/cerebras": "^3.0.113",
     "@ai-sdk/google": "^4.0.150",
     "@ai-sdk/groq": "^4.0.102",
-    "@ai-sdk/openai-compatible": "^3.0.112",
     "@ai-sdk/react": "^4.0.219",
     "@base-ui/react": "^1.10.0",
     "@shadcn/react": "^0.3.1",

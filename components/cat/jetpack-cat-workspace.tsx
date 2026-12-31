@@ -31,6 +31,7 @@ import { CatComposer } from "@/components/cat/cat-composer"
 import { CatHeader } from "@/components/cat/cat-header"
 import { CatMessages } from "@/components/cat/cat-messages"
 import { CompanionPanel } from "@/components/cat/companion-panel"
+import { SearchPill } from "@/components/cat/search-pill"
 import {
   SettingsDialog,
   type SettingsTab,
@@ -60,7 +61,8 @@ interface CatChatSessionProps {
   initialMessages: CatUIMessage[]
   prefs: CatPreferences
   catMeowing: boolean
-  onPetCat: (source?: "pet" | "chat") => void
+  topic: string
+  onPetCat: (force?: boolean) => void
   onUpdatePrefs: (patch: Partial<CatPreferences>) => void
   onSyncMessages: (threadId: string, messages: CatUIMessage[]) => void
   onTopicChange: (topic: string) => void
@@ -72,6 +74,7 @@ function CatChatSession({
   initialMessages,
   prefs,
   catMeowing,
+  topic,
   onPetCat,
   onUpdatePrefs,
   onSyncMessages,
@@ -86,14 +89,12 @@ function CatChatSession({
     mode: prefs.mode,
     persona: prefs.persona,
     language: prefs.language,
-    openrouterModel: prefs.openrouterModel,
     autoFailover: prefs.autoFailover,
   })
   requestConfigRef.current = {
     mode: prefs.mode,
     persona: prefs.persona,
     language: prefs.language,
-    openrouterModel: prefs.openrouterModel,
     autoFailover: prefs.autoFailover,
   }
 
@@ -105,7 +106,6 @@ function CatChatSession({
           mode: requestConfigRef.current.mode,
           persona: requestConfigRef.current.persona,
           language: requestConfigRef.current.language,
-          openrouterModel: requestConfigRef.current.openrouterModel,
           autoFailover: requestConfigRef.current.autoFailover,
         }),
       }),
@@ -213,18 +213,16 @@ function CatChatSession({
     stopSpeaking()
     clearError()
     setInput("")
-    onPetCat("chat")
     void sendMessage({ text })
-  }, [input, stopSpeaking, clearError, onPetCat, sendMessage])
+  }, [input, stopSpeaking, clearError, sendMessage])
 
   const handleStarter = React.useCallback(
     (prompt: string) => {
       stopSpeaking()
       clearError()
-      onPetCat("chat")
       void sendMessage({ text: prompt })
     },
-    [stopSpeaking, clearError, onPetCat, sendMessage]
+    [stopSpeaking, clearError, sendMessage]
   )
 
   const handleRegenerate = React.useCallback(
@@ -244,7 +242,7 @@ function CatChatSession({
         status={status}
         showRoutingTrace={prefs.showRoutingTrace}
         catMeowing={catMeowing}
-        onPetCat={() => onPetCat("pet")}
+        onPetCat={() => onPetCat(false)}
         speakingId={speakingId}
         onSpeak={speakText}
         onStopSpeaking={stopSpeaking}
@@ -281,18 +279,21 @@ function CatChatSession({
         </div>
       )}
 
-      <CatComposer
-        value={input}
-        onChange={setInput}
-        onSubmit={handleSend}
-        onStop={stop}
-        status={status}
-        sleepMode={prefs.sleepMode}
-        onToggleSleepMode={() => onUpdatePrefs({ sleepMode: !prefs.sleepMode })}
-        voiceMode={prefs.voiceMode}
-        onToggleVoiceMode={() => onUpdatePrefs({ voiceMode: !prefs.voiceMode })}
-        language={prefs.language}
-      />
+      <div className="shrink-0 px-3 pt-1 pb-3 sm:px-5 sm:pb-4">
+        <SearchPill topic={topic} />
+        <CatComposer
+          value={input}
+          onChange={setInput}
+          onSubmit={handleSend}
+          onStop={stop}
+          status={status}
+          sleepMode={prefs.sleepMode}
+          onToggleSleepMode={() => onUpdatePrefs({ sleepMode: !prefs.sleepMode })}
+          voiceMode={prefs.voiceMode}
+          onToggleVoiceMode={() => onUpdatePrefs({ voiceMode: !prefs.voiceMode })}
+          language={prefs.language}
+        />
+      </div>
     </section>
   )
 }
@@ -333,18 +334,15 @@ export function JetpackCatWorkspace() {
     }
   }, [])
 
-  const handlePetCat = React.useCallback((source: "pet" | "chat" = "pet") => {
-    if (
-      source === "chat" &&
-      (!latestPrefsRef.current.catSounds || latestPrefsRef.current.sleepMode)
-    ) {
+  const handlePetCat = React.useCallback((force = false) => {
+    if (!force && !latestPrefsRef.current.catSounds) {
       return
     }
     if (meowTimerRef.current !== null) {
       window.clearTimeout(meowTimerRef.current)
     }
     setCatMeowing(true)
-    playCatMeow({ volume: source === "pet" ? 0.78 : 0.45 })
+    playCatMeow({ volume: 0.78 })
     meowTimerRef.current = window.setTimeout(() => {
       setCatMeowing(false)
       meowTimerRef.current = null
@@ -478,24 +476,27 @@ export function JetpackCatWorkspace() {
     <MotionConfig reducedMotion="user">
       <div
         data-sleep={prefs.sleepMode ? "true" : "false"}
-        className="flex h-dvh w-full flex-col overflow-hidden"
+        className="relative flex h-dvh w-full flex-col overflow-hidden"
       >
+        <div className="cat-ambient-layer" aria-hidden="true" />
+
         <CatHeader
           providerStatus={providerStatus}
           active={isBusy || catMeowing}
-          onPetCat={() => handlePetCat("pet")}
+          onPetCat={() => handlePetCat(false)}
           onOpenSettings={openSettings}
           onOpenMobilePanel={() => setMobilePanelOpen(true)}
           onNewChat={handleNewChat}
         />
 
-        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-3.5 px-3 pb-3 sm:gap-4 sm:px-5 sm:pb-5">
+        <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-3.5 px-3 pb-3 sm:gap-4 sm:px-5 sm:pb-5">
           <CatChatSession
             key={activeId}
             sessionId={activeId}
             initialMessages={activeInitialMessages}
             prefs={prefs}
             catMeowing={catMeowing}
+            topic={topic}
             onPetCat={handlePetCat}
             onUpdatePrefs={updatePrefs}
             onSyncMessages={handleSyncMessages}
@@ -504,7 +505,6 @@ export function JetpackCatWorkspace() {
           />
 
           <CompanionPanel
-            topic={topic}
             activeMode={prefs.mode}
             providerStatus={providerStatus}
             conversations={conversations}
@@ -527,10 +527,6 @@ export function JetpackCatWorkspace() {
           onTabChange={setSettingsTab}
           mode={prefs.mode}
           onModeChange={(next: ChatMode) => updatePrefs({ mode: next })}
-          openrouterModel={prefs.openrouterModel}
-          onOpenrouterModelChange={(next: string) =>
-            updatePrefs({ openrouterModel: next })
-          }
           autoFailover={prefs.autoFailover}
           onAutoFailoverChange={(next: boolean) =>
             updatePrefs({ autoFailover: next })
@@ -549,7 +545,7 @@ export function JetpackCatWorkspace() {
           onVoiceModeChange={(next: boolean) => updatePrefs({ voiceMode: next })}
           catSounds={prefs.catSounds}
           onCatSoundsChange={(next: boolean) => updatePrefs({ catSounds: next })}
-          onTestCatSound={() => handlePetCat("pet")}
+          onTestCatSound={() => handlePetCat(true)}
           status={providerStatus}
           refreshing={refreshingProviders}
           onRefreshStatus={() => void fetchProviderStatus()}

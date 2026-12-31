@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { motion } from "motion/react"
 import { PanelRightIcon, SettingsIcon } from "lucide-react"
 
 import type { ProviderStatusResponse } from "@/lib/ai/config"
@@ -57,7 +58,12 @@ export function CatHeader({
   const isOnline = (providerStatus?.configuredCount ?? 0) > 0
 
   return (
-    <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2.5 sm:px-5 sm:pt-4">
+    <motion.header
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: [0.16, 0.8, 0.2, 1] }}
+      className="relative z-10 mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-3 pt-3 pb-2.5 sm:px-5 sm:pt-4"
+    >
       <div className="flex min-w-0 items-center gap-2.5">
         <CatAvatar
           size="md"
@@ -65,9 +71,11 @@ export function CatHeader({
           onClick={onPetCat}
           ariaLabel="Pet Jetpack Cat"
         />
-        <button
+        <motion.button
           type="button"
           onClick={onNewChat}
+          whileHover={{ x: 1 }}
+          whileTap={{ scale: 0.98 }}
           className="cat-focus flex min-w-0 cursor-pointer flex-col rounded-xl pr-2 text-left"
         >
           <span
@@ -82,18 +90,21 @@ export function CatHeader({
           <span className="truncate text-[11px] leading-none text-muted-foreground">
             Personal AI · English &amp; සිංහල
           </span>
-        </button>
+        </motion.button>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <LiveClock />
 
-        <button
+        <motion.button
           type="button"
           onClick={() => onOpenSettings("keys")}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.95 }}
+          transition={{ type: "spring", stiffness: 460, damping: 28 }}
           title={
             isOnline
-              ? `${providerStatus?.configuredCount ?? 0} free AI provider(s) connected`
+              ? `${providerStatus?.configuredCount ?? 0}/2 free AI provider(s) connected`
               : "Preview mode — open Settings to connect a free API key"
           }
           className={cn(
@@ -103,35 +114,47 @@ export function CatHeader({
               : "border-amber-300/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/18"
           )}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full",
-              isOnline ? "bg-emerald-400" : "bg-amber-300"
+          <span className="relative flex size-2 items-center justify-center" aria-hidden="true">
+            {isOnline && (
+              <motion.span
+                animate={{ scale: [1, 1.85, 1], opacity: [0.65, 0, 0.65] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                className="absolute inset-0 rounded-full bg-emerald-400"
+              />
             )}
-          />
+            <span
+              className={cn(
+                "relative size-1.5 rounded-full",
+                isOnline ? "bg-emerald-400" : "bg-amber-300"
+              )}
+            />
+          </span>
           <span>{isOnline ? "Online" : "Ready"}</span>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           onClick={() => onOpenSettings("brain")}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.94 }}
+          transition={{ type: "spring", stiffness: 460, damping: 26 }}
           aria-label="Open Settings"
-          className="cat-pill cat-focus inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-foreground transition-colors hover:border-amber-300/40 hover:bg-accent"
+          className="cat-pill cat-focus group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-foreground transition-colors hover:border-amber-300/40 hover:bg-accent"
         >
-          <SettingsIcon className="size-4 text-primary" />
+          <SettingsIcon className="size-4 text-primary transition-transform duration-300 group-hover:rotate-45" />
           <span className="hidden sm:inline">Settings</span>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           onClick={onOpenMobilePanel}
-          aria-label="Open Explore and Chats"
+          whileTap={{ scale: 0.92 }}
+          aria-label="Open Chats"
           className="cat-pill cat-focus inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:border-amber-300/40 hover:bg-accent lg:hidden"
         >
           <PanelRightIcon className="size-4 text-primary" />
-        </button>
+        </motion.button>
       </div>
-    </header>
+    </motion.header>
   )
 }

@@ -1,5 +1,4 @@
 import {
-  OPENROUTER_FREE_PRESETS,
   type ChatMode,
   type CatUIMessage,
   type LanguagePref,
@@ -20,7 +19,6 @@ export interface CatPreferences {
   mode: ChatMode
   persona: PersonaId
   language: LanguagePref
-  openrouterModel: string
   autoFailover: boolean
   showRoutingTrace: boolean
   sleepMode: boolean
@@ -32,7 +30,6 @@ export const DEFAULT_PREFS: CatPreferences = {
   mode: "auto",
   persona: "balanced",
   language: "auto",
-  openrouterModel: OPENROUTER_FREE_PRESETS[0].id,
   autoFailover: true,
   showRoutingTrace: false,
   sleepMode: false,
@@ -82,6 +79,13 @@ export function loadConversations(): ConversationRecord[] {
           Array.isArray(rec.messages)
         )
       })
+      .map((item) => ({
+        ...item,
+        mode:
+          item.mode === "main" || item.mode === "backup" || item.mode === "auto"
+            ? item.mode
+            : "auto",
+      }))
       .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
   } catch {
     return []
@@ -106,12 +110,15 @@ export function loadPreferences(): CatPreferences {
   try {
     const raw = window.localStorage.getItem(PREFS_KEY)
     if (!raw) return DEFAULT_PREFS
-    const parsed = JSON.parse(raw) as Partial<CatPreferences>
+    const parsed = JSON.parse(raw) as Partial<CatPreferences> & { mode?: string }
+    const safeMode: ChatMode =
+      parsed.mode === "main" || parsed.mode === "backup" || parsed.mode === "auto"
+        ? parsed.mode
+        : DEFAULT_PREFS.mode
     return {
-      mode: parsed.mode ?? DEFAULT_PREFS.mode,
+      mode: safeMode,
       persona: parsed.persona ?? DEFAULT_PREFS.persona,
       language: parsed.language ?? DEFAULT_PREFS.language,
-      openrouterModel: parsed.openrouterModel ?? DEFAULT_PREFS.openrouterModel,
       autoFailover: parsed.autoFailover ?? DEFAULT_PREFS.autoFailover,
       showRoutingTrace: parsed.showRoutingTrace ?? DEFAULT_PREFS.showRoutingTrace,
       sleepMode: parsed.sleepMode ?? DEFAULT_PREFS.sleepMode,
